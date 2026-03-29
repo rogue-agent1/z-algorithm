@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""z_algorithm - Z-algorithm for string matching."""
-import argparse
+"""z_algorithm - Z-function for string matching and repetition detection."""
+import sys
 
-def z_array(s: str) -> list:
+def z_function(s):
     n = len(s)
     z = [0] * n
     z[0] = n
-    l, r = 0, 0
+    l = r = 0
     for i in range(1, n):
         if i < r:
             z[i] = min(r - i, z[i - l])
@@ -16,27 +16,33 @@ def z_array(s: str) -> list:
             l, r = i, i + z[i]
     return z
 
-def z_search(text: str, pattern: str) -> list:
-    concat = pattern + "$" + text
-    z = z_array(concat)
+def z_search(text, pattern):
+    combined = pattern + "$" + text
+    z = z_function(combined)
     m = len(pattern)
-    return [i - m - 1 for i in range(m + 1, len(concat)) if z[i] == m]
+    return [i - m - 1 for i in range(m + 1, len(combined)) if z[i] == m]
 
-def main():
-    p = argparse.ArgumentParser(description="Z-algorithm search")
-    p.add_argument("pattern"); p.add_argument("text", nargs="?")
-    p.add_argument("-f", "--file")
-    p.add_argument("-z", "--show-array", action="store_true")
-    args = p.parse_args()
-    if args.show_array:
-        z = z_array(args.pattern)
-        print(f"Z-array: {z}")
-        return
-    if args.file: text = open(args.file).read()
-    elif args.text: text = args.text
-    else: import sys; text = sys.stdin.read()
-    matches = z_search(text, args.pattern)
-    print(f"Matches: {len(matches)} at {matches[:20]}")
+def shortest_period(s):
+    z = z_function(s)
+    n = len(s)
+    for p in range(1, n):
+        if n % p == 0 and z[p] == n - p:
+            return p
+    return n
+
+def test():
+    z = z_function("aabxaab")
+    assert z == [7, 1, 0, 0, 3, 1, 0]
+    assert z_search("ABABDABACDABABCABAB", "ABABCABAB") == [10]
+    assert z_search("aaaaaa", "aa") == [0, 1, 2, 3, 4]
+    assert z_search("hello", "xyz") == []
+    assert shortest_period("abcabc") == 3
+    assert shortest_period("aaaa") == 1
+    assert shortest_period("abcd") == 4
+    print("OK: z_algorithm")
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "test":
+        test()
+    else:
+        print("Usage: z_algorithm.py test")
